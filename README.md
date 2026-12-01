@@ -2,6 +2,56 @@
 
 API Flask para deteccao e analise morfometrica de nucleos em imagens de microscopia. O processamento usa o modelo pre-treinado `2D_versatile_he` do StarDist e pode ser consumido pelo frontend React ou por qualquer cliente HTTP autorizado.
 
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow%202.15-FF6F00?logo=tensorflow&logoColor=white)
+![StarDist](https://img.shields.io/badge/StarDist-2D__versatile__he-8A2BE2)
+![Azure](https://img.shields.io/badge/Azure%20App%20Service%20%2B%20Blob-0078D4?logo=microsoftazure&logoColor=white)
+![CI](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
+
+> 🔗 **Demo:** [nuclei-segmentation-ai-front.vercel.app](https://nuclei-segmentation-ai-front.vercel.app) · **Front-end:** [Nuclei-Segmentation-AI-Front](https://github.com/Mateus-Oliveira-Monteiro/Nuclei-Segmentation-AI-Front)
+
+## Resultado real
+
+Segmentação do **Campo 3**: **226 núcleos detectados**. Da esquerda para a direita estão a imagem original, o overlay com cada núcleo colorido e o mapa de rótulos.
+
+![Resultado da segmentação do Campo 3](static/results/campo_3_result.png)
+
+<p align="center"><img src="static/results/campo_3_histogram.png" width="55%" alt="Distribuição das áreas dos núcleos"></p>
+
+## Visão geral da arquitetura
+
+```mermaid
+flowchart LR
+    U([Usuário]) --> F["Front-end React<br/>(Vercel / Azure SWA)"]
+    F -- "Bearer token" --> A
+    subgraph Azure["Azure App Service"]
+        A["API Flask + Gunicorn"] --> M["StarDist2D<br/>2D_versatile_he<br/>(carregado 1x)"]
+        M --> P["regionprops<br/>área · diâmetro · solidez · centróide"]
+        P --> G["overlay + histograma<br/>matplotlib"]
+    end
+    G --> B[("Azure Blob Storage<br/>ou disco local")]
+    B -- "URLs + estatísticas (JSON)" --> F
+    GH["GitHub Actions"] -. deploy .-> Azure
+```
+
+```mermaid
+sequenceDiagram
+    participant F as Front-end
+    participant A as API Flask
+    participant S as StarDist
+    participant B as Blob Storage
+    F->>A: POST /api/login {senha}
+    A-->>F: token assinado
+    F->>A: POST /api/upload-and-segment (TIFF/PNG/JPEG ≤ 50 MB)
+    A->>A: valida extensão, normaliza imagem
+    A->>S: predict_instances(n_tiles calculado)
+    S-->>A: labels por núcleo
+    A->>A: morfometria + overlay + histograma + CSV
+    A->>B: upload dos artefatos
+    A-->>F: nuclei_count, statistics, URLs
+```
+
 ## Arquitetura
 
 O backend e responsavel por:
