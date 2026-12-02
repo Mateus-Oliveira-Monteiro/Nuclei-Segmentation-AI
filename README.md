@@ -1,6 +1,6 @@
 # Nuclei Segmentation AI - Backend
 
-API Flask para deteccao e analise morfometrica de nucleos em imagens de microscopia. O processamento usa o modelo pre-treinado `2D_versatile_he` do StarDist e pode ser consumido pelo frontend React ou por qualquer cliente HTTP autorizado.
+Flask API for detecting nuclei and analyzing their morphometry in microscopy images. Processing uses StarDist's pre-trained `2D_versatile_he` model, and the API can be consumed by the React front end or any authorized HTTP client.
 
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white)
@@ -9,109 +9,109 @@ API Flask para deteccao e analise morfometrica de nucleos em imagens de microsco
 ![Azure](https://img.shields.io/badge/Azure%20App%20Service%20%2B%20Blob-0078D4?logo=microsoftazure&logoColor=white)
 ![CI](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 
-> 🔗 **Demo:** [nuclei-segmentation-ai-front.vercel.app](https://nuclei-segmentation-ai-front.vercel.app) · **Front-end:** [Nuclei-Segmentation-AI-Front](https://github.com/Mateus-Oliveira-Monteiro/Nuclei-Segmentation-AI-Front)
+> 🔗 **Demo:** [nuclei-segmentation-ai-front.vercel.app](https://nuclei-segmentation-ai-front.vercel.app) · **Front end:** [Nuclei-Segmentation-AI-Front](https://github.com/Mateus-Oliveira-Monteiro/Nuclei-Segmentation-AI-Front)
 
-## Resultado real
+## Real result
 
-Segmentação do **Campo 3**: **226 núcleos detectados**. Da esquerda para a direita estão a imagem original, o overlay com cada núcleo colorido e o mapa de rótulos.
+Segmentation of **Campo 3** (field 3): **226 nuclei detected**. From left to right: the original image, the overlay with each nucleus colored, and the label map.
 
-![Resultado da segmentação do Campo 3](static/results/campo_3_result.png)
+![Segmentation result for Campo 3](static/results/campo_3_result.png)
 
-<p align="center"><img src="static/results/campo_3_histogram.png" width="55%" alt="Distribuição das áreas dos núcleos"></p>
+<p align="center"><img src="static/results/campo_3_histogram.png" width="55%" alt="Distribution of nucleus areas"></p>
 
-## Visão geral da arquitetura
+## Architecture overview
 
 ```mermaid
 flowchart LR
-    U([Usuário]) --> F["Front-end React<br/>(Vercel / Azure SWA)"]
+    U([User]) --> F["React front end<br/>(Vercel / Azure SWA)"]
     F -- "Bearer token" --> A
     subgraph Azure["Azure App Service"]
-        A["API Flask + Gunicorn"] --> M["StarDist2D<br/>2D_versatile_he<br/>(carregado 1x)"]
-        M --> P["regionprops<br/>área · diâmetro · solidez · centróide"]
-        P --> G["overlay + histograma<br/>matplotlib"]
+        A["Flask API + Gunicorn"] --> M["StarDist2D<br/>2D_versatile_he<br/>(loaded once)"]
+        M --> P["regionprops<br/>area · diameter · solidity · centroid"]
+        P --> G["overlay + histogram<br/>matplotlib"]
     end
-    G --> B[("Azure Blob Storage<br/>ou disco local")]
-    B -- "URLs + estatísticas (JSON)" --> F
+    G --> B[("Azure Blob Storage<br/>or local disk")]
+    B -- "URLs + statistics (JSON)" --> F
     GH["GitHub Actions"] -. deploy .-> Azure
 ```
 
 ```mermaid
 sequenceDiagram
-    participant F as Front-end
-    participant A as API Flask
+    participant F as Front end
+    participant A as Flask API
     participant S as StarDist
     participant B as Blob Storage
-    F->>A: POST /api/login {senha}
-    A-->>F: token assinado
+    F->>A: POST /api/login {password}
+    A-->>F: signed token
     F->>A: POST /api/upload-and-segment (TIFF/PNG/JPEG ≤ 50 MB)
-    A->>A: valida extensão, normaliza imagem
-    A->>S: predict_instances(n_tiles calculado)
-    S-->>A: labels por núcleo
-    A->>A: morfometria + overlay + histograma + CSV
-    A->>B: upload dos artefatos
+    A->>A: validate extension, normalize image
+    A->>S: predict_instances(computed n_tiles)
+    S-->>A: labels per nucleus
+    A->>A: morphometry + overlay + histogram + CSV
+    A->>B: upload artifacts
     A-->>F: nuclei_count, statistics, URLs
 ```
 
-## Arquitetura
+## Architecture
 
-O backend e responsavel por:
+The back end is responsible for:
 
-1. Autenticar o usuario e emitir tokens de sessao assinados.
-2. Receber uma imagem predefinida ou um arquivo enviado pelo usuario.
-3. Carregar e normalizar a imagem para o modelo StarDist2D.
-4. Dividir a inferencia em tiles calculados automaticamente com `n_tiles`.
-5. Gerar labels para cada nucleo detectado.
-6. Calcular area, diametro equivalente, solidez e centroides.
-7. Gerar uma imagem de overlay e um histograma de areas.
-8. Armazenar os resultados no Azure Blob Storage ou no disco local quando o Azure nao estiver configurado.
-9. Retornar URLs, estatisticas e uma amostra dos dados em JSON.
+1. Authenticating the user and issuing signed session tokens.
+2. Receiving a predefined image or a file uploaded by the user.
+3. Loading and normalizing the image for the StarDist2D model.
+4. Splitting inference into tiles automatically computed with `n_tiles`.
+5. Generating labels for each detected nucleus.
+6. Computing area, equivalent diameter, solidity and centroids.
+7. Generating an overlay image and an area histogram.
+8. Storing the results in Azure Blob Storage, or on local disk when Azure is not configured.
+9. Returning URLs, statistics and a sample of the data as JSON.
 
-O modelo e carregado uma vez durante a inicializacao do processo. A primeira inicializacao pode baixar os pesos do StarDist.
+The model is loaded once when the process starts. The first startup may download StarDist's weights.
 
-## Fluxo de processamento
+## Processing flow
 
-### Imagem predefinida
+### Predefined image
 
-O cliente envia o identificador de uma imagem cadastrada em `AVAILABLE_IMAGES`. O backend localiza o arquivo em `tiff images/`, executa a segmentacao e publica os resultados.
+The client sends the identifier of an image registered in `AVAILABLE_IMAGES`. The back end finds the file in `tiff images/`, runs the segmentation and publishes the results.
 
 ### Upload
 
-O cliente envia um arquivo nos formatos TIFF, PNG ou JPEG pelo campo multipart `file`. O backend:
+The client sends a TIFF, PNG or JPEG file in the multipart field `file`. The back end:
 
-- valida a extensao;
-- aplica o limite de 50 MB;
-- salva o arquivo temporariamente;
-- processa a imagem;
-- envia somente os resultados para o armazenamento configurado;
-- exclui o arquivo temporario ao final do processamento.
+- validates the extension;
+- enforces the 50 MB limit;
+- saves the file temporarily;
+- processes the image;
+- sends only the results to the configured storage;
+- deletes the temporary file at the end of processing.
 
-### Inferencia em tiles
+### Tiled inference
 
-O backend nao usa `predict_instances_big`. A funcao `get_prediction_tiles` calcula a quantidade de tiles a partir de `PREDICTION_TILE_SIZE`, atualmente 1024 pixels. Por exemplo, uma imagem com dimensoes `938 x 1252` usa `n_tiles=(1, 2, 1)`. Isso evita que o arredondamento interno de `block_size` ultrapasse a dimensao da imagem.
+The back end does not use `predict_instances_big`. The `get_prediction_tiles` function computes the number of tiles from `PREDICTION_TILE_SIZE`, currently 1024 pixels. For example, a `938 x 1252` image uses `n_tiles=(1, 2, 1)`. This prevents the internal rounding of `block_size` from exceeding the image dimensions.
 
-## Estrutura
+## Structure
 
 ```text
 .
-├── app.py                         # API Flask, autenticacao e processamento
-├── azure_storage.py               # Upload para Azure Blob ou fallback local
-├── nuclei_segmentation.py         # Analise offline
-├── requirements.txt               # Dependencias Python
-├── procfile                       # Comando de inicializacao no Azure
-├── .env.example                   # Modelo de configuracao sem segredos
-├── static/results/                # Resultados locais gerados pela API
-├── tiff images/                   # Imagens predefinidas
-└── nuclei_analysis_results.csv    # Exemplo de saida offline
+├── app.py                         # Flask API, authentication and processing
+├── azure_storage.py               # Upload to Azure Blob or local fallback
+├── nuclei_segmentation.py         # Offline analysis
+├── requirements.txt               # Python dependencies
+├── procfile                       # Startup command on Azure
+├── .env.example                   # Configuration template without secrets
+├── static/results/                # Local results generated by the API
+├── tiff images/                   # Predefined images
+└── nuclei_analysis_results.csv    # Sample offline output
 ```
 
-## Requisitos
+## Requirements
 
-- Python 3.11 ou versao compativel com TensorFlow 2.15.
-- Ambiente com memoria suficiente para TensorFlow e StarDist.
-- Dependencias de `requirements.txt`.
-- Credenciais do Azure configuradas somente por variaveis de ambiente quando o Blob Storage for utilizado.
+- Python 3.11 or a version compatible with TensorFlow 2.15.
+- Enough memory for TensorFlow and StarDist.
+- The dependencies in `requirements.txt`.
+- Azure credentials set only through environment variables when Blob Storage is used.
 
-## Instalacao local
+## Local installation
 
 ```bash
 python3 -m venv .venv
@@ -120,83 +120,83 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Preencha o `.env` localmente com os valores do seu ambiente. Esse arquivo nao deve ser versionado ou copiado para a documentacao.
+Fill in `.env` locally with your environment's values. This file must not be committed or copied into documentation.
 
-## Execucao local
+## Running locally
 
 ```bash
 source .venv/bin/activate
 python app.py
 ```
 
-Por padrao, a API fica disponivel em `http://localhost:5000`.
+By default the API is available at `http://localhost:5000`.
 
-Para executar com Gunicorn:
+To run with Gunicorn:
 
 ```bash
 gunicorn -b 0.0.0.0:5000 app:app --timeout 300
 ```
 
-## Configuracao por ambiente
+## Environment configuration
 
-Use `.env.example` apenas como referencia. Os valores reais devem ser cadastrados no Azure App Service Configuration ou em um gerenciador de segredos.
+Use `.env.example` only as a reference. Real values must be set in Azure App Service Configuration or in a secrets manager.
 
-| Variavel | Obrigatoria | Finalidade |
+| Variable | Required | Purpose |
 | --- | --- | --- |
-| `AZURE_STORAGE_CONNECTION_STRING` | Para Blob Storage | Conexao privada com a conta de armazenamento. |
-| `AZURE_CONTAINER_NAME` | Recomendada | Nome do container de resultados. |
-| `PORT` | Nao | Porta local ou definida pelo ambiente. |
-| `FLASK_DEBUG` | Nao | Deve permanecer desativada em producao. |
-| `ADMIN_PASSWORD` | Sim | Senha de acesso, fornecida somente no ambiente. |
-| `SECRET_KEY` | Sim | Chave privada usada para assinar tokens. |
+| `AZURE_STORAGE_CONNECTION_STRING` | For Blob Storage | Private connection to the storage account. |
+| `AZURE_CONTAINER_NAME` | Recommended | Name of the results container. |
+| `PORT` | No | Local port or one set by the environment. |
+| `FLASK_DEBUG` | No | Must stay disabled in production. |
+| `ADMIN_PASSWORD` | Yes | Access password, provided only in the environment. |
+| `SECRET_KEY` | Yes | Private key used to sign tokens. |
 
-Nunca coloque connection strings, senhas, tokens ou chaves reais em README, codigo, commits, logs ou exemplos de curl.
+Never put real connection strings, passwords, tokens or keys in the README, code, commits, logs or curl examples.
 
-## Autenticacao
+## Authentication
 
-O acesso aos endpoints de processamento exige o header:
+Access to the processing endpoints requires the header:
 
 ```text
-Authorization: Bearer <TOKEN_DE_SESSAO>
+Authorization: Bearer <SESSION_TOKEN>
 ```
 
-O token e obtido pelo cliente apos uma autenticacao bem-sucedida em `POST /api/login`. A senha nao e documentada nem retornada pela API. O frontend guarda o token no armazenamento local do navegador e o envia nas requisicoes protegidas.
+The client gets the token after a successful login at `POST /api/login`. The password is not documented and is never returned by the API. The front end keeps the token in the browser's local storage and sends it with protected requests.
 
 ## API
 
 ### `POST /api/login`
 
-Valida a credencial fornecida pelo cliente e retorna um token de sessao.
+Validates the credential provided by the client and returns a session token.
 
 Request:
 
 ```json
-{"password": "<VALOR_FORNECIDO_FORA_DO_REPOSITORIO>"}
+{"password": "<VALUE_PROVIDED_OUTSIDE_THE_REPOSITORY>"}
 ```
 
-Resposta de sucesso:
+Success response:
 
 ```json
-{"success": true, "token": "<TOKEN_DE_SESSAO>"}
+{"success": true, "token": "<SESSION_TOKEN>"}
 ```
 
-Nao registre esse payload em logs nem o inclua em documentacao com valores reais.
+Do not log this payload or include it with real values in documentation.
 
 ### `GET /api/verify-token`
 
-Valida o token enviado no header `Authorization`. Retorna status 200 quando a sessao e valida e 401 quando expirou ou e invalida.
+Validates the token sent in the `Authorization` header. Returns status 200 when the session is valid and 401 when it has expired or is invalid.
 
 ### `GET /api/health`
 
-Retorna o estado da API, a disponibilidade do modelo, o status do armazenamento e os nomes das imagens predefinidas. Nao exige autenticacao.
+Returns the API status, model availability, storage status and the names of the predefined images. No authentication required.
 
 ### `GET /api/images`
 
-Lista as imagens cadastradas em `AVAILABLE_IMAGES` e informa se cada arquivo existe. Exige autenticacao.
+Lists the images registered in `AVAILABLE_IMAGES` and whether each file exists. Requires authentication.
 
 ### `POST /api/segment`
 
-Processa uma imagem predefinida. Exige autenticacao e recebe JSON:
+Processes a predefined image. Requires authentication and receives JSON:
 
 ```json
 {"image_name": "Campo 3"}
@@ -204,27 +204,27 @@ Processa uma imagem predefinida. Exige autenticacao e recebe JSON:
 
 ### `POST /api/upload-and-segment`
 
-Processa um arquivo enviado pelo usuario. Exige autenticacao e recebe multipart/form-data:
+Processes a file uploaded by the user. Requires authentication and receives multipart/form-data:
 
 ```text
-file=<arquivo TIFF, PNG ou JPEG>
+file=<TIFF, PNG or JPEG file>
 ```
 
 ### `POST /api/segment-base64`
 
-Processa uma imagem predefinida e retorna uma visualizacao em Base64. E uma alternativa para clientes que nao desejam consumir os arquivos estaticos diretamente.
+Processes a predefined image and returns a Base64 visualization. An alternative for clients that don't want to consume the static files directly.
 
-### `GET /static/results/<arquivo>`
+### `GET /static/results/<file>`
 
-Serve imagens de resultado geradas localmente. Quando o Azure Blob Storage esta configurado, as URLs retornadas normalmente apontam para o armazenamento remoto.
+Serves locally generated result images. When Azure Blob Storage is configured, the returned URLs usually point to the remote storage.
 
-### `GET /api/download/<arquivo>`
+### `GET /api/download/<file>`
 
-Forca o download de um arquivo de resultado servido localmente.
+Forces the download of a locally served result file.
 
-## Resposta de segmentacao
+## Segmentation response
 
-Os endpoints de segmentacao retornam, entre outros campos:
+The segmentation endpoints return, among other fields:
 
 ```json
 {
@@ -240,64 +240,64 @@ Os endpoints de segmentacao retornam, entre outros campos:
     "mean_solidity": 0,
     "mean_diameter": 0
   },
-  "result_image_url": "<URL_DO_OVERLAY>",
-  "histogram_url": "<URL_DO_HISTOGRAMA>",
-  "csv_download_url": "<URL_DO_CSV>",
+  "result_image_url": "<OVERLAY_URL>",
+  "histogram_url": "<HISTOGRAM_URL>",
+  "csv_download_url": "<CSV_URL>",
   "nuclei_data": []
 }
 ```
 
-`nuclei_data` contem no maximo os primeiros 100 nucleos para evitar respostas excessivamente grandes. O CSV disponibilizado pelo backend contem o conjunto completo calculado.
+`nuclei_data` contains at most the first 100 nuclei to avoid oversized responses. The CSV provided by the back end contains the full computed set.
 
-## Imagens predefinidas
+## Predefined images
 
-Para adicionar uma imagem:
+To add an image:
 
-1. Coloque o arquivo em `tiff images/`.
-2. Adicione um novo item em `AVAILABLE_IMAGES` dentro de `app.py`.
-3. Garanta que o nome enviado pelo frontend coincida com a chave cadastrada.
-4. Reinicie a API para carregar a nova configuracao.
+1. Put the file in `tiff images/`.
+2. Add a new entry to `AVAILABLE_IMAGES` in `app.py`.
+3. Make sure the name sent by the front end matches the registered key.
+4. Restart the API to load the new configuration.
 
-## Analise offline
+## Offline analysis
 
-O script `nuclei_segmentation.py` executa a mesma ideia de inferencia local e salva as propriedades em CSV.
+The `nuclei_segmentation.py` script runs the same inference locally and saves the properties to a CSV.
 
-1. Ajuste `IMAGE_NAME` no script.
-2. Confirme que a imagem existe em `tiff images/`.
-3. Execute:
+1. Set `IMAGE_NAME` in the script.
+2. Make sure the image exists in `tiff images/`.
+3. Run:
 
 ```bash
 python nuclei_segmentation.py
 ```
 
-## Deploy no Azure App Service
+## Deploying to Azure App Service
 
-1. Publique o repositorio ou configure o pipeline de CI/CD.
-2. Configure as variaveis de ambiente no App Service Configuration.
-3. Nao inclua `.env` ou valores sensiveis no artefato publicado.
-4. Use o comando definido em `procfile`:
+1. Publish the repository or set up the CI/CD pipeline.
+2. Set the environment variables in App Service Configuration.
+3. Do not include `.env` or sensitive values in the published artifact.
+4. Use the command defined in `procfile`:
 
 ```text
 gunicorn -b 0.0.0.0:5000 app:app --timeout 300
 ```
 
-5. Verifique `GET /api/health` depois da inicializacao.
-6. Consulte os logs apenas para diagnostico; nao imprima credenciais, tokens ou connection strings.
+5. Check `GET /api/health` after startup.
+6. Use the logs only for diagnostics; never print credentials, tokens or connection strings.
 
-## Desempenho e limitacoes
+## Performance and limitations
 
-- A primeira inicializacao pode baixar os pesos do StarDist.
-- Inferencia em CPU pode levar mais tempo do que em GPU.
-- Imagens maiores aumentam o uso de memoria e o tempo de processamento.
-- O limite de upload e 50 MB.
-- Os arquivos temporarios de upload sao removidos apos o processamento.
-- O fallback local de resultados nao e recomendado para ambientes que exigem persistencia; prefira Azure Blob Storage.
+- The first startup may download StarDist's weights.
+- CPU inference can take longer than GPU inference.
+- Larger images increase memory use and processing time.
+- The upload limit is 50 MB.
+- Temporary upload files are removed after processing.
+- The local results fallback is not recommended for environments that need persistence; prefer Azure Blob Storage.
 
-## Seguranca operacional
+## Operational security
 
-- Mantenha `ADMIN_PASSWORD` e `SECRET_KEY` fora do repositorio.
-- Use valores longos e unicos para as variaveis privadas.
-- Rotacione credenciais comprometidas imediatamente.
-- Restrinja CORS em producao ao dominio do frontend quando o ambiente estiver pronto para isso.
-- Desative debug em producao.
-- Nao use os valores de exemplo como credenciais reais.
+- Keep `ADMIN_PASSWORD` and `SECRET_KEY` out of the repository.
+- Use long, unique values for private variables.
+- Rotate compromised credentials immediately.
+- Restrict CORS in production to the front end's domain when the environment is ready.
+- Disable debug in production.
+- Never use the example values as real credentials.
