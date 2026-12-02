@@ -188,7 +188,7 @@ def generate_histogram(areas, output_path):
     fig, ax = plt.subplots(figsize=(10, 6))
     
     ax.hist(areas, bins=50, color='steelblue', edgecolor='white', alpha=0.8)
-    ax.set_xlabel('Área (pixels)', fontsize=12)
+    ax.set_xlabel('Área (px²)', fontsize=12)
     ax.set_ylabel('Contagem', fontsize=12)
     ax.set_title('Distribuição das Áreas dos Núcleos', fontsize=14)
     ax.set_xscale('log')
