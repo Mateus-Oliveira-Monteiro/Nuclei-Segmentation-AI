@@ -1,6 +1,6 @@
-# Nuclei Segmentation AI - Backend
+# CellScan — Nuclei Segmentation AI (Backend)
 
-Flask API for detecting nuclei and analyzing their morphometry in microscopy images. Processing uses StarDist's pre-trained `2D_versatile_he` model, and the API can be consumed by the React front end or any authorized HTTP client.
+Back end of **CellScan**, my undergraduate thesis (TCC) in Information Systems at IF Sul de Minas. It is a Flask API for detecting nuclei and analyzing their morphometry in microscopy images. Processing uses StarDist's pre-trained `2D_versatile_he` model, and the API can be consumed by the React front end or any authorized HTTP client.
 
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white)
@@ -9,7 +9,25 @@ Flask API for detecting nuclei and analyzing their morphometry in microscopy ima
 ![Azure](https://img.shields.io/badge/Azure%20App%20Service%20%2B%20Blob-0078D4?logo=microsoftazure&logoColor=white)
 ![CI](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 
-> 🔗 **Demo:** [nuclei-segmentation-ai-front.vercel.app](https://nuclei-segmentation-ai-front.vercel.app) · **Front end:** [Nuclei-Segmentation-AI-Front](https://github.com/Mateus-Oliveira-Monteiro/Nuclei-Segmentation-AI-Front)
+> 🔗 **Front end:** [Nuclei-Segmentation-AI-Front](https://github.com/Mateus-Oliveira-Monteiro/Nuclei-Segmentation-AI-Front)
+
+> [!NOTE]
+> **Project status: offline.** The platform ran on Microsoft Azure (App Service, Static Web Apps and Blob Storage) during the thesis. The cloud resources were shut down afterwards to avoid ongoing costs, so there is no live demo. The cloud architecture is kept documented below, and the project can still be run locally.
+
+## 🎓 Undergraduate thesis (TCC)
+
+**"CellScan": implementation of an AI-based platform for the automated quantification of cells in microscopy images**
+Mateus Oliveira Monteiro · Advisor: Prof. Dr. Matheus Eloy Franco · IFSULDEMINAS, Machado campus · 2026
+
+The project started from a real need of a PhD researcher at Unicamp who had to count and measure nuclei in her microscopy images by hand. CellScan wraps the StarDist2D model in a web platform that health professionals can use from the browser, with no programming and no local installation. In tests with the researcher's four images, the full analysis took between 30 seconds and 2 minutes per image. CellScan is a support tool for image analysis, not a diagnostic system.
+
+| Document | Format |
+|---|---|
+| 📄 [Full thesis text](docs/tcc/CellScan_TCC_Mateus_Monteiro.pdf) | PDF (Portuguese) |
+| 🖥️ [Defense presentation](docs/tcc/CellScan_TCC_Presentation.pdf) | PDF (Portuguese) |
+| 📎 [Defense presentation — original file](docs/tcc/CellScan_TCC_Presentation.pptx) | PowerPoint |
+
+<p align="center"><a href="docs/tcc/CellScan_TCC_Presentation.pdf"><img src="docs/tcc/presentation_cover.png" width="70%" alt="CellScan thesis presentation cover"></a></p>
 
 ## Real result
 
@@ -19,11 +37,11 @@ Segmentation of **Campo 3** (field 3): **226 nuclei detected**. From left to rig
 
 <p align="center"><img src="static/results/campo_3_histogram.png" width="55%" alt="Distribution of nucleus areas"></p>
 
-## Architecture overview
+## Cloud architecture (as deployed during the thesis)
 
 ```mermaid
 flowchart LR
-    U([User]) --> F["React front end<br/>(Vercel / Azure SWA)"]
+    U([User]) --> F["React front end<br/>(Azure Static Web Apps)"]
     F -- "Bearer token" --> A
     subgraph Azure["Azure App Service"]
         A["Flask API + Gunicorn"] --> M["StarDist2D<br/>2D_versatile_he<br/>(loaded once)"]
@@ -271,6 +289,8 @@ python nuclei_segmentation.py
 ```
 
 ## Deploying to Azure App Service
+
+> These are the steps that were used to publish the back end during the thesis. The Azure resources are currently shut down.
 
 1. Publish the repository or set up the CI/CD pipeline.
 2. Set the environment variables in App Service Configuration.
